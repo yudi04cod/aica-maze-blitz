@@ -1,7 +1,9 @@
 """Fast shortest-path solver for batches of grid mazes.
 
 Reads a batch from /input/<id>.in (the only file in /input) and writes one
-answer per maze to /output/<id>.out. When /input holds no file, reads the
+answer per maze to /output/<id>.out. The two directories are taken from
+MAKEFUN_INPUT_DIR / MAKEFUN_OUTPUT_DIR when the grader sets them, else
+/input and /output. When /input holds no file, reads the
 batch from standard input and prints the answers (the listing's free-sample
 check). Each answer is the minimum number of 4-directional steps from 'S'
 to 'E', or -1 when unreachable.
@@ -12,10 +14,18 @@ walls in the grid itself. No per-cell object allocation.
 """
 
 import sys
-from os import listdir, makedirs
+from os import environ, listdir, makedirs
 from os.path import join
 
 WALL = 35  # ord('#')
+
+# The grader mounts the case input and the output directory at /input and
+# /output in its sandbox, and names them in the environment as
+# MAKEFUN_INPUT_DIR / MAKEFUN_OUTPUT_DIR (on the process driver those are
+# host directories instead). Read the mounts from the environment, falling
+# back to the sandbox paths.
+INPUT_DIR = environ.get("MAKEFUN_INPUT_DIR", "/input")
+OUTPUT_DIR = environ.get("MAKEFUN_OUTPUT_DIR", "/output")
 
 
 def bfs(grid, width, start, goal):
@@ -94,17 +104,17 @@ def solve(data):
 
 def main():
     try:
-        names = [n for n in listdir("/input") if n.endswith(".in")]
+        names = [n for n in listdir(INPUT_DIR) if n.endswith(".in")]
     except OSError:
         names = []
     if names:
         name = names[0]
-        with open(join("/input", name), "rb") as f:
+        with open(join(INPUT_DIR, name), "rb") as f:
             data = f.read()
         answers = solve(data)
-        makedirs("/output", exist_ok=True)
+        makedirs(OUTPUT_DIR, exist_ok=True)
         stem = name[:-3]
-        with open(join("/output", stem + ".out"), "wb") as f:
+        with open(join(OUTPUT_DIR, stem + ".out"), "wb") as f:
             f.write(b"\n".join(str(a).encode() for a in answers) + b"\n")
     else:
         data = sys.stdin.buffer.read()
